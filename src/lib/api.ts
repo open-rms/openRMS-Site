@@ -129,14 +129,25 @@ export class ApiError extends Error {
 
 // ── Atlas calls carry a short-lived Accounts token (identity.md §3a) ───────────────
 let cached: { token: string | null; until: number } | null = null;
+// Calls made together at page load share one token request instead of each asking Accounts.
+let inflight: Promise<string | null> | null = null;
 
 /** Clear the cached Atlas token (sign-out, account switch). */
 export function clearAtlasToken() {
   cached = null;
+  inflight = null;
 }
 
-async function atlasToken(): Promise<string | null> {
-  if (cached && cached.until > Date.now()) return cached.token;
+function atlasToken(): Promise<string | null> {
+  if (cached && cached.until > Date.now()) return Promise.resolve(cached.token);
+  if (!inflight) {
+    const p = fetchAtlasToken().finally(() => { if (inflight === p) inflight = null; });
+    inflight = p;
+  }
+  return inflight;
+}
+
+async function fetchAtlasToken(): Promise<string | null> {
   try {
     const r = await fetch(`${ACCOUNTS_URL}/api/v1/token?aud=${encodeURIComponent(ATLAS_AUDIENCE)}`, { credentials: "include" });
     if (!r.ok) {
