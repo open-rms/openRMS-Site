@@ -28,6 +28,7 @@ export interface Gateway {
   comments: string; ownerComments: string; claimed: boolean; claimedAt: string | null;
   software: string | null; winlinkListed: boolean; alsoListedBy: Source[]; unverifiedConflict?: boolean; emcomm: Emcomm;
   live: Live;
+  declared?: Declared | null;
   status: Status; lastHeartbeatAt: string | null; confirmedAt: string | null; lastSeenAt: string | null;
   createdAt: string; updatedAt: string; distanceKm?: number; hidden?: boolean; channels: Channel[];
   heardOnAir: HeardOnAir | null;
@@ -36,6 +37,16 @@ export interface Gateway {
 export interface Live {
   currentFrequencyHz?: number | null; currentModem?: string | null; busy?: boolean | null; mode?: string | null;
   detected?: { modem: string; confirmed: boolean }[];
+}
+/** The sysop's declared state (Spec Declared); null when none is active. */
+export interface Declared { state: "maintenance" | "offline"; note: string; until: string; at: string; by: "owner" | "club" }
+export const DECLARED_LABEL = { maintenance: "Down for repair", offline: "Off the air" } as const;
+/** The active declared state, re-checked against `until` (the API caches for 30 s). */
+export const declaredNow = (g: { declared?: Declared | null }) => (g.declared && Date.parse(g.declared.until) > Date.now() ? g.declared : null);
+/** "until Dec 12, 6:00 PM, by the sysop"; the label and the note are shown separately. */
+export function declaredUntil(d: Declared): string {
+  const until = new Date(d.until).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  return `until ${until}, by ${d.by === "club" ? "a club member" : "the sysop"}`;
 }
 export interface Modem {
   id: string; label: string; variants: string[]; defaultVariant?: string; band: string; homepage?: string;
@@ -217,6 +228,9 @@ export const api = {
   createGateway: (g: unknown) => call<{ id: string }>("/api/v1/me/gateways", { method: "POST", body: JSON.stringify(g) }),
   updateGateway: (id: string, g: unknown) => call<{ id: string }>(`/api/v1/me/gateways/${id}`, { method: "PUT", body: JSON.stringify(g) }),
   deleteGateway: (id: string) => call<void>(`/api/v1/me/gateways/${id}`, { method: "DELETE" }),
+  setGatewayState: (id: string, body: { state: Declared["state"]; note?: string; until?: string }) =>
+    call<{ declared: Declared }>(`/api/v1/me/gateways/${id}/state`, { method: "PUT", body: JSON.stringify(body) }),
+  clearGatewayState: (id: string) => call<{ declared: null }>(`/api/v1/me/gateways/${id}/state`, { method: "DELETE" }),
   confirmGateway: (id: string) => call<{ ok: true }>(`/api/v1/me/gateways/${id}/confirm`, { method: "POST" }),
   me: () =>
     call<{ user: { id: string; callsign: string; role: StaffRole } | null; callsigns?: ManagedCallsign[]; permissions?: Permissions }>("/api/v1/me")

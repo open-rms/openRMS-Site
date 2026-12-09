@@ -1,4 +1,5 @@
 <script lang="ts">
+  import DeclaredBadge from "#lib/DeclaredBadge.svelte";
   import { api, fmtFreq, ago, liveLine, STATUS_LABEL, STATUS_HELP, type Gateway, type Modem, type Stats, type ServiceCode } from "#lib/api.ts";
   import GatewayMap from "#lib/GatewayMap.svelte";
   import StatusDot from "#lib/StatusDot.svelte";
@@ -360,6 +361,7 @@
               <Table.Cell class="text-sm">
                 <StatusDot status={g.status} />{STATUS_LABEL[g.status]}<div class="text-muted-foreground">{ago(g.lastSeenAt)}</div>
                 {#if liveLine(g)}<div class="text-xs" title="From the gateway's own heartbeat">Now: {liveLine(g)}</div>{/if}
+                <DeclaredBadge gateway={g} class="mt-1 text-xs" />
               </Table.Cell>
               {#if f.grid}<Table.Cell class="text-sm">{g.distanceKm != null ? fmtDist(g.distanceKm) : ""}</Table.Cell>{/if}
             </Table.Row>

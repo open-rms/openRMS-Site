@@ -9,6 +9,8 @@
   import ClubsCard from "#lib/ClubsCard.svelte";
   import WatchersCard from "#lib/WatchersCard.svelte";
   import StatusDot from "#lib/StatusDot.svelte";
+  import StateForm from "#lib/StateForm.svelte";
+  import DeclaredBadge from "#lib/DeclaredBadge.svelte";
   import { Button } from "#lib/components/ui/button/index.ts";
   import { Badge } from "#lib/components/ui/badge/index.ts";
   import * as Card from "#lib/components/ui/card/index.ts";
@@ -18,6 +20,7 @@
   let editing = $state<Gateway | "new" | null>(null);
   let claimable = $state<(Gateway & { claimedByMe: boolean; claimedByOther: boolean })[]>([]);
   let editingClaim = $state<Gateway | null>(null);
+  let marking = $state<Gateway | null>(null);
   let myCalls = $state<string[]>([]);
   let keys = $state<ApiKey[]>([]);
   let keysManage = $state(`${ACCOUNTS_UI_URL}/keys`);
@@ -96,7 +99,9 @@
     </div>
   {/if}
 
-  {#if editingClaim}
+  {#if marking}
+    <StateForm gateway={marking} onsaved={(m) => { msg = m; marking = null; load(); }} oncancel={() => (marking = null)} />
+  {:else if editingClaim}
     <ClaimDetailsForm
       gateway={editingClaim}
       onsaved={() => { msg = `Details for ${editingClaim?.callsign} saved.`; editingClaim = null; load(); }}
@@ -127,9 +132,11 @@
                     <Table.Cell class="text-sm">
                       <StatusDot status={g.status} />{STATUS_LABEL[g.status]}
                       <div class="text-muted-foreground">heartbeat {ago(g.lastHeartbeatAt)}<br />confirmed {ago(g.confirmedAt)}</div>
+                      <DeclaredBadge gateway={g} class="mt-1 text-xs" />
                     </Table.Cell>
                     <Table.Cell class="text-right whitespace-nowrap">
                       <Button variant="outline" size="sm" onclick={() => confirm(g)} title="Keeps a listing without automatic heartbeats current">Still on the air</Button>
+                      <Button variant="outline" size="sm" onclick={() => (marking = g)}>Mark down</Button>
                       <Button variant="outline" size="sm" onclick={() => (editing = g)}>Edit</Button>
                       <Button variant="destructive" size="sm" onclick={() => remove(g)}>Remove</Button>
                     </Table.Cell>
@@ -165,11 +172,12 @@
                   <Table.Row>
                     <Table.Cell><a class="font-mono" href="/gateway/{g.id}"><b>{g.callsign}</b></a></Table.Cell>
                     <Table.Cell class="text-sm">{#each g.channels as c}<div>{fmtFreq(c.frequencyHz)} {c.winlinkSupportedModes ?? c.modemLabel}</div>{/each}</Table.Cell>
-                    <Table.Cell class="text-sm"><StatusDot status={g.status} />{STATUS_LABEL[g.status]}<div class="text-muted-foreground">{ago(g.lastSeenAt)}</div></Table.Cell>
+                    <Table.Cell class="text-sm"><StatusDot status={g.status} />{STATUS_LABEL[g.status]}<div class="text-muted-foreground">{ago(g.lastSeenAt)}</div><DeclaredBadge gateway={g} class="mt-1 text-xs" /></Table.Cell>
                     <Table.Cell class="text-right whitespace-nowrap">
                       {#if g.claimedByMe}
                         <Badge variant="open">claimed</Badge>
                         <Button variant="outline" size="sm" onclick={() => (editingClaim = g)}>Edit details</Button>
+                        <Button variant="outline" size="sm" onclick={() => (marking = g)}>Mark down</Button>
                         <Button variant="destructive" size="sm" onclick={() => release(g)}>Release</Button>
                       {:else if g.claimedByOther}
                         <span class="text-muted-foreground text-sm">claimed by another account; contact a moderator</span>

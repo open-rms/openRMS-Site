@@ -1,4 +1,5 @@
 <script lang="ts">
+  import DeclaredBadge from "#lib/DeclaredBadge.svelte";
   import { page } from "$app/state";
   import { api, fmtFreq, ago, liveFresh, liveLine, hasPerm, STATUS_LABEL, STATUS_HELP, type Gateway, type WatchEvent } from "#lib/api.ts";
   import { session } from "#lib/auth.ts";
@@ -109,6 +110,7 @@
       </Card.Content>
     </Card.Root>
   {/if}
+  <DeclaredBadge gateway={g} class="my-2 text-sm" />
   <p class="text-muted-foreground">{STATUS_HELP[g.status]}. Last seen {ago(g.lastSeenAt)}.{#if g.comments} · {g.comments}{/if}</p>
 
   <div class="grid items-start gap-5 min-[861px]:grid-cols-[1fr_340px]">
