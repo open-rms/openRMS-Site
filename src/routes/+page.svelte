@@ -70,7 +70,9 @@
   api.serviceCodes().then((r) => {
     publicCodes = r.serviceCodes;
     const pub = new Set(r.serviceCodes.map((c) => c.code));
-    f.serviceCode = urlCodes.filter((c) => pub.has(c));
+    const picked = urlCodes.filter((c) => pub.has(c));
+    // A new array re-runs the search effect even when nothing changed; only assign a real change.
+    if (picked.join() !== f.serviceCode.join()) f.serviceCode = picked;
     otherDraft = f.otherCodes = urlCodes.filter((c) => !pub.has(c)).join(" ");
   }).catch(() => {});
   const otherList = $derived(splitCodes(f.otherCodes).filter((c) => CODE.test(c)));
@@ -101,29 +103,36 @@
   }
 
   let timer: ReturnType<typeof setTimeout>;
+  // The unfiltered list is slow (~3.5 MB); a filter picked while it loads must not be overwritten
+  // when it lands. Only the latest request may write results.
+  let seq = 0;
   $effect(() => {
     const p = params();
     clearTimeout(timer);
     timer = setTimeout(async () => {
+      const mine = ++seq;
       loading = true;
       err = "";
       try {
         const r = await api.gateways(p);
+        if (mine !== seq) return;
         gateways = r.gateways;
         total = r.total;
         elsewhere = null;
         if (r.total === 0 && p.radiusKm) {
           // Say so when the distance is what hides everything (e.g. MERCURY has no gateway nearby).
           const { grid: _g, radiusKm: _r, ...rest } = p;
-          elsewhere = (await api.gateways({ ...rest, limit: "1" })).total;
+          const n = (await api.gateways({ ...rest, limit: "1" })).total;
+          if (mine !== seq) return;
+          elsewhere = n;
         }
         shown = 100;
         // Update the address bar without navigating, so the filter field keeps focus.
         replaceState(`?${new URLSearchParams(p)}`, {});
       } catch (e) {
-        err = (e as Error).message;
+        if (mine === seq) err = (e as Error).message;
       } finally {
-        loading = false;
+        if (mine === seq) loading = false;
       }
     }, 200);
   });

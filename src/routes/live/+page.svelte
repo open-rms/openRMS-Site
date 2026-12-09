@@ -14,12 +14,17 @@
   let connected = $state(false);
   let err = $state("");
   let es: EventSource | null = null;
+  // A band change while an earlier load is in flight: only the latest may write results or open a stream.
+  let seq = 0;
 
   function connect() {
+    const mine = ++seq;
     es?.close();
+    es = null;
     connected = false;
     const params = new URLSearchParams(band ? { band } : {});
     api.events({ ...(band ? { band } : {}), limit: "50" }).then((r) => {
+      if (mine !== seq) return;
       events = r.events;
       const last = r.events.reduce((m, e) => Math.max(m, e.id), 0);
       if (last) params.set("lastEventId", String(last));
@@ -30,12 +35,12 @@
         if (!events.some((x) => x.id === e.id)) events = [e, ...events].slice(0, 200);
       });
       es.onerror = () => (connected = false); // EventSource reconnects by itself and resumes from the last id
-    }).catch((e) => (err = e.message));
-    api.sightings({ days: "7", ...(band ? { band } : {}) }).then((r) => (sightings = r.sightings)).catch(() => {});
+    }).catch((e) => { if (mine === seq) err = e.message; });
+    api.sightings({ days: "7", ...(band ? { band } : {}) }).then((r) => { if (mine === seq) sightings = r.sightings; }).catch(() => {});
   }
   onMount(() => {
     connect();
-    return () => es?.close();
+    return () => { seq++; es?.close(); };
   });
 
   const KIND: Record<string, string> = {
