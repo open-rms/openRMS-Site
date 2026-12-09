@@ -30,7 +30,9 @@
   });
 
   async function load() {
-    gateways = (await api.myGateways()).gateways;
+    // Claimed Winlink listings come back here too (for gateway software); this page shows them
+    // in their own table from /me/claimable, so keep "Your gateways" to openRMS listings.
+    gateways = (await api.myGateways()).gateways.filter((g) => g.source === "openrms");
     claimable = (await api.claimable()).gateways;
     myCalls = ((await api.me()).callsigns ?? []).map((m) => m.callsign);
     // API keys are made and revoked at Accounts; Atlas lists them from there (identity.md §5).
