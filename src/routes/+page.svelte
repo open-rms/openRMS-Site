@@ -23,7 +23,11 @@
   let total = $state(0);
   let loading = $state(true);
   let err = $state("");
-  let shown = $state(100);
+  /** Every gateway matching the filter, for the map; the list above pages through them. */
+  let mapGateways = $state<Gateway[]>([]);
+  let mapLoading = $state(true);
+  let moreLoading = $state(false);
+  const PAGE = 100;
   /** When a distance filter leaves nothing: how many match without it. */
   let elsewhere = $state<number | null>(null);
 
@@ -103,21 +107,28 @@
   }
 
   let timer: ReturnType<typeof setTimeout>;
-  // The unfiltered list is slow (~3.5 MB); a filter picked while it loads must not be overwritten
-  // when it lands. Only the latest request may write results.
+  // The list loads one page; the map loads every match in the background (~350 KB unfiltered).
+  // A filter picked while either is in flight must not be overwritten when it lands, so only
+  // the latest search (seq) may write results.
+  // shortcut: the map gets the full gateway shape; a slim ?fields=map response would cut it ~75% for slow links.
   let seq = 0;
+  let lastP: Record<string, string> = {};
   $effect(() => {
     const p = params();
     clearTimeout(timer);
     timer = setTimeout(async () => {
       const mine = ++seq;
+      lastP = p;
       loading = true;
+      mapLoading = true;
       err = "";
       try {
-        const r = await api.gateways(p);
+        const r = await api.gateways({ ...p, limit: String(PAGE) });
         if (mine !== seq) return;
         gateways = r.gateways;
         total = r.total;
+        loading = false;
+        loadMap(mine, p, r.gateways, r.total);
         elsewhere = null;
         if (r.total === 0 && p.radiusKm) {
           // Say so when the distance is what hides everything (e.g. MERCURY has no gateway nearby).
@@ -126,16 +137,39 @@
           if (mine !== seq) return;
           elsewhere = n;
         }
-        shown = 100;
         // Update the address bar without navigating, so the filter field keeps focus.
         replaceState(`?${new URLSearchParams(p)}`, {});
       } catch (e) {
-        if (mine === seq) err = (e as Error).message;
+        if (mine === seq) { err = (e as Error).message; mapLoading = false; }
       } finally {
         if (mine === seq) loading = false;
       }
     }, 200);
   });
+
+  async function loadMap(mine: number, p: Record<string, string>, page: Gateway[], n: number) {
+    try {
+      // When one page holds every match, the map needs no second request.
+      const all = page.length >= n ? page : (await api.gateways(p)).gateways;
+      if (mine === seq) mapGateways = all;
+    } catch {
+      // The list already shows the error, if any; keep the last map.
+    } finally {
+      if (mine === seq) mapLoading = false;
+    }
+  }
+  async function showMore() {
+    const mine = seq;
+    moreLoading = true;
+    try {
+      const r = await api.gateways({ ...lastP, limit: String(PAGE * 2), offset: String(gateways.length) });
+      if (mine === seq) gateways = [...gateways, ...r.gateways];
+    } catch (e) {
+      if (mine === seq) err = (e as Error).message;
+    } finally {
+      moreLoading = false;
+    }
+  }
 
   function toggleModem(id: string) {
     f.modem = f.modem.includes(id) ? f.modem.filter((m) => m !== id) : [...f.modem, id];
@@ -280,7 +314,12 @@
   </Card.Root>
 
   <section class="min-w-0">
-    <GatewayMap {gateways} {linkQuery} />
+    <div class="relative">
+      <GatewayMap gateways={mapGateways} {linkQuery} />
+      {#if mapLoading}
+        <div class="bg-background/90 pointer-events-none absolute top-2 right-2 z-[1000] rounded-md border px-2 py-1 text-sm" role="status">Loading map…</div>
+      {/if}
+    </div>
     <div class="mt-3 mb-1.5 flex flex-wrap items-center justify-between gap-3">
       <span>
         {#if loading}Loading…{:else}<b>{total.toLocaleString()}</b> gateways{/if}
@@ -300,7 +339,7 @@
           <Table.Row><Table.Head>Callsign</Table.Head><Table.Head>Modes</Table.Head><Table.Head>Channels</Table.Head><Table.Head>Status</Table.Head>{#if f.grid}<Table.Head>Dist.</Table.Head>{/if}</Table.Row>
         </Table.Header>
         <Table.Body>
-          {#each gateways.slice(0, shown) as g (g.id)}
+          {#each gateways as g (g.id)}
             <Table.Row>
               <Table.Cell>
                 <a class="font-mono font-bold no-underline" href="/gateway/{g.id}{linkQuery}">{g.callsign}</a>
@@ -324,8 +363,10 @@
           {/each}
         </Table.Body>
       </Table.Root>
-      {#if gateways.length > shown}
-        <div class="p-3 text-center"><Button variant="outline" onclick={() => (shown += 200)}>Show more ({gateways.length - shown} left)</Button></div>
+      {#if !loading && gateways.length < total}
+        <div class="p-3 text-center">
+          <Button variant="outline" disabled={moreLoading} onclick={showMore}>{moreLoading ? "Loading…" : `Show more (${(total - gateways.length).toLocaleString()} left)`}</Button>
+        </div>
       {/if}
     </Card.Root>
   </section>
