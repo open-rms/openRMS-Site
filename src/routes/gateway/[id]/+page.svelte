@@ -1,6 +1,6 @@
 <script lang="ts">
   import { page } from "$app/state";
-  import { api, fmtFreq, ago, hasPerm, STATUS_LABEL, STATUS_HELP, type Gateway, type WatchEvent } from "#lib/api.ts";
+  import { api, fmtFreq, ago, liveFresh, liveLine, hasPerm, STATUS_LABEL, STATUS_HELP, type Gateway, type WatchEvent } from "#lib/api.ts";
   import { session } from "#lib/auth.ts";
   import { goto } from "$app/navigation";
   import GatewayMap from "#lib/GatewayMap.svelte";
@@ -18,6 +18,8 @@
   let reportMsg = $state("");
 
   let heardEvents = $state<WatchEvent[]>([]);
+  let modemLabel = $state<Record<string, string>>({});
+  api.modems().then((m) => (modemLabel = Object.fromEntries(m.map((x) => [x.id, x.label])))).catch(() => {});
   $effect(() => {
     const id = page.params.id!;
     g = null;
@@ -134,8 +136,16 @@
               {/each}
             </Table.Body>
           </Table.Root>
-          {#if g.live?.currentFrequencyHz}
-            <p class="mb-0 text-sm">Now: {fmtFreq(g.live.currentFrequencyHz)} {g.live.currentModem ?? ""} {g.live.busy ? "· in a session" : ""}</p>
+          {#if liveLine(g)}
+            <p class="mb-0 text-sm" title="From the gateway's own heartbeat">Now: {liveLine(g)}</p>
+          {/if}
+          {#if liveFresh(g) && g.live.detected?.length}
+            <p class="mb-0 text-sm">
+              Modems on the gateway:
+              {#each g.live.detected as d}
+                <Badge variant={d.confirmed ? "open" : "outline"} title={d.confirmed ? "Seen running" : "Installed, not seen running"}>{modemLabel[d.modem] ?? d.modem}{d.confirmed ? "" : "?"}</Badge>{" "}
+              {/each}
+            </p>
           {/if}
         </Card.Content>
       </Card.Root>

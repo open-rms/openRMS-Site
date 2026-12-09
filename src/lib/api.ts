@@ -27,10 +27,15 @@ export interface Gateway {
   latitude: number | null; longitude: number | null; gridsquare: string | null; locationPrecision: string;
   comments: string; ownerComments: string; claimed: boolean; claimedAt: string | null;
   software: string | null; winlinkListed: boolean; alsoListedBy: Source[]; unverifiedConflict?: boolean; emcomm: Emcomm;
-  live: { currentFrequencyHz?: number | null; currentModem?: string | null; busy?: boolean | null };
+  live: Live;
   status: Status; lastHeartbeatAt: string | null; confirmedAt: string | null; lastSeenAt: string | null;
   createdAt: string; updatedAt: string; distanceKm?: number; hidden?: boolean; channels: Channel[];
   heardOnAir: HeardOnAir | null;
+}
+/** Last heartbeat payload (Spec Live); `{}` before any heartbeat. */
+export interface Live {
+  currentFrequencyHz?: number | null; currentModem?: string | null; busy?: boolean | null; mode?: string | null;
+  detected?: { modem: string; confirmed: boolean }[];
 }
 export interface Modem {
   id: string; label: string; variants: string[]; defaultVariant?: string; band: string; homepage?: string;
@@ -287,6 +292,20 @@ export const api = {
   release: (id: string) => call<{ ok: true }>(`/api/v1/me/gateways/${id}/release`, { method: "POST" }),
   report: (id: string, reason: string) => call<{ ok: true }>(`/api/v1/gateways/${id}/report`, { method: "POST", body: JSON.stringify({ reason }) }),
 };
+
+// Atlas's STALE_AFTER_HOURS default: a heartbeat older than this is not "now".
+const LIVE_MS = 3 * 3600_000;
+
+export const liveFresh = (g: Pick<Gateway, "live" | "lastHeartbeatAt">) =>
+  !!g.live && !!g.lastHeartbeatAt && Date.now() - new Date(g.lastHeartbeatAt).getTime() <= LIVE_MS;
+
+/** The gateway's live state as one line ("7,102.0 kHz · VARA HF · PKTUSB · in a session"), or "" if not fresh. */
+export function liveLine(g: Pick<Gateway, "live" | "lastHeartbeatAt" | "channels">): string {
+  const l = g.live;
+  if (!liveFresh(g)) return "";
+  const modem = l.currentModem ? (g.channels.find((c) => c.modem === l.currentModem)?.modemLabel ?? l.currentModem) : null;
+  return [l.currentFrequencyHz ? fmtFreq(l.currentFrequencyHz) : null, modem, l.mode, l.busy ? "in a session" : null].filter(Boolean).join(" · ");
+}
 
 export function fmtFreq(hz: number): string {
   return `${(hz / 1000).toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kHz`;

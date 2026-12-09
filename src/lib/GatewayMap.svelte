@@ -1,6 +1,6 @@
 <script lang="ts">
   import "leaflet/dist/leaflet.css";
-  import type { Gateway } from "./api.ts";
+  import { liveLine, type Gateway } from "./api.ts";
   import { onMount } from "svelte";
 
   // linkQuery: appended to gateway links (e.g. "?serviceCode=X" so unlisted channels still show).
@@ -43,13 +43,14 @@
     for (const g of gateways) {
       if (g.latitude == null || g.longitude == null) continue;
       const modes = [...new Set(g.channels.map((c) => c.modemLabel))].join(", ");
+      const now = liveLine(g);
       L.circleMarker([g.latitude, g.longitude], {
         radius: g.status === "online" ? 6 : 4.5,
         color: color(g),
         weight: 1.5,
         fillOpacity: g.status === "offline" ? 0.25 : 0.75,
       })
-        .bindPopup(`<b><a href="/gateway/${encodeURIComponent(g.id)}${esc(linkQuery)}">${esc(g.callsign)}</a></b><br>${esc(modes)}<br><small>${esc(g.status)} · ${esc(g.source)}</small>`)
+        .bindPopup(`<b><a href="/gateway/${encodeURIComponent(g.id)}${esc(linkQuery)}">${esc(g.callsign)}</a></b><br>${esc(modes)}${now ? `<br>Now: ${esc(now)}` : ""}<br><small>${esc(g.status)} · ${esc(g.source)}</small>`)
         .addTo(layer);
     }
     layer.addTo(map);
