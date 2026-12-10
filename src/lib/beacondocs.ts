@@ -109,3 +109,26 @@ export function beaconPage(slug: string, files: Record<string, string>) {
   const md = files[`/src/content/beacon/${page.file}`];
   return md == null ? null : { ...page, html: renderBeaconDoc(md) };
 }
+
+/** The published Beacon release the guide links (GitHub release assets). */
+const V = "0.2.0";
+const DL = `https://github.com/open-rms/openRMS-Beacon/releases/download/v${V}`;
+export const BEACON_RELEASE = {
+  version: V,
+  prerelease: true,
+  url: `https://github.com/open-rms/openRMS-Beacon/releases/tag/v${V}`,
+  // tested: run on real hardware before release; the rest are built but untested.
+  archives: [
+    { kind: "Headless", os: "Linux", arch: "x86_64", file: `openrms-beacon-${V}-linux-x86_64.tar.gz`, tested: true },
+    { kind: "Headless", os: "Linux", arch: "aarch64", file: `openrms-beacon-${V}-linux-aarch64.tar.gz`, tested: false },
+    { kind: "Headless", os: "Linux", arch: "armv7", file: `openrms-beacon-${V}-linux-armv7.tar.gz`, tested: false },
+    { kind: "Headless", os: "Linux", arch: "armv6", file: `openrms-beacon-${V}-linux-armv6.tar.gz`, tested: false },
+    { kind: "Headless", os: "Linux", arch: "riscv64", file: `openrms-beacon-${V}-linux-riscv64.tar.gz`, tested: false },
+    { kind: "Headless", os: "Windows", arch: "x86_64", file: `openrms-beacon-${V}-windows-x86_64.zip`, tested: true },
+    { kind: "Headless", os: "Windows", arch: "aarch64", file: `openrms-beacon-${V}-windows-aarch64.zip`, tested: false },
+    { kind: "Desktop", os: "Linux", arch: "x86_64", file: `openrms-beacon-gui-${V}-linux-x86_64.tar.gz`, tested: false },
+    { kind: "Desktop", os: "Windows", arch: "x86_64", file: `openrms-beacon-gui-${V}-windows-x86_64.zip`, tested: false },
+  ],
+  extras: ["install.sh", "install.ps1", "sha256sums.txt"],
+  download: (file: string) => `${DL}/${file}`,
+} as const;

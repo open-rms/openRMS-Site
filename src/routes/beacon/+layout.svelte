@@ -1,6 +1,6 @@
 <script lang="ts">
   import { page } from "$app/state";
-  import { BEACON_PAGES } from "#lib/beacondocs.ts";
+  import { BEACON_PAGES, BEACON_RELEASE } from "#lib/beacondocs.ts";
   import { Badge } from "#lib/components/ui/badge/index.ts";
   let { children } = $props();
   const current = $derived(page.params.slug ?? "");
@@ -11,8 +11,8 @@
   <Badge variant="outline">Preview</Badge>
 </div>
 <div class="bg-primary-soft mb-4 rounded-lg p-3 text-sm" role="note">
-  openRMS Beacon isn't released yet. There are no downloads, and this guide may change.
-  The source is at <a href="https://github.com/open-rms/openRMS-Beacon">github.com/open-rms/openRMS-Beacon</a>.
+  openRMS Beacon v{BEACON_RELEASE.version} is a pre-release: expect changes. <a href={BEACON_RELEASE.url}>Release notes and downloads</a>
+  · <a href="https://github.com/open-rms/openRMS-Beacon">source</a>.
 </div>
 
 <div class="flex flex-col gap-6 md:flex-row">
