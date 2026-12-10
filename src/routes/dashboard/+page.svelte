@@ -200,7 +200,7 @@
           <Card.Title><h2 class="m-0">API keys</h2></Card.Title>
           <Card.Description>
             Gateway software sends a heartbeat with a key (scope <b>heartbeats</b>), so the listing shows <b>Online</b> without you confirming it by hand.
-            See <a href="/developers#heartbeat">the heartbeat example</a>. A key works for every gateway you can manage.
+            See <a href="/developers#heartbeat">the heartbeat example</a>, or the <a href="/beacon">openRMS Beacon guide</a> (preview). A key works for every gateway you can manage.
             Keys are made, renewed and revoked at openRMS Accounts.
           </Card.Description>
         </Card.Header>

@@ -58,6 +58,7 @@ pat rmslist --mode varahf</pre>
   </p>
 
   <h2 id="heartbeat">Gateway heartbeat</h2>
+  <p><a href="/beacon">openRMS Beacon</a> (preview, not released yet) does this for you, and can also sync channels and mark the gateway down.</p>
   <p>
     Make a key for Atlas with the <b>heartbeats</b> scope at <a href={`${ACCOUNTS_UI_URL}/keys`}>openRMS Accounts</a>
     (your <a href="/dashboard">dashboard</a> links there), then have the gateway report every few minutes:

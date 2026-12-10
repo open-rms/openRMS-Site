@@ -6,7 +6,9 @@
     "dev": "vite dev",
     "build": "vite build",
     "preview": "vite preview",
-    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json"
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+    "sync:beacon-docs": "bash scripts/sync-beacon-docs.sh && node scripts/check-beacon-docs.mjs",
+    "check:beacon-docs": "node scripts/check-beacon-docs.mjs"
   },
   "author": "",
   "license": "AGPL-3.0-or-later",

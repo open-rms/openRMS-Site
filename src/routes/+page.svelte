@@ -196,6 +196,7 @@
     <p class="text-muted-foreground m-0 max-w-[62ch]">
       An open directory of RMS gateways: Winlink's list plus gateways on open modes like Mercury and Data2G,
       listed by their sysops. Free to use, free to mirror, readable by Pat and other clients.
+      Sysops: <a href="/beacon">openRMS Beacon</a> (preview) keeps your listing current.
     </p>
   </div>
   {#if stats}

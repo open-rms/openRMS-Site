@@ -24,6 +24,7 @@
     { href: "/live", label: "On the air" },
     { href: "/contributors", label: "Watchers" },
     { href: "/developers", label: "API & Pat" },
+    { href: "/beacon", label: "Beacon", preview: true },
     { href: "/about", label: "About" },
   ];
 </script>
@@ -38,9 +39,9 @@
       {#each nav as n}
         <a
           href={n.href}
-          aria-current={page.url.pathname === n.href ? "page" : undefined}
+          aria-current={page.url.pathname === n.href || (n.href !== "/" && page.url.pathname.startsWith(`${n.href}/`)) ? "page" : undefined}
           class="text-muted-foreground aria-[current=page]:text-foreground aria-[current=page]:border-primary border-b-2 border-transparent py-1 no-underline"
-        >{n.label}</a>
+        >{n.label}{#if "preview" in n}<Badge variant="outline" class="ml-1.5 align-middle">Preview</Badge>{/if}</a>
       {/each}
     </nav>
     <div class="flex items-center gap-3">

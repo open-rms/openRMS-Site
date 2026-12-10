@@ -45,6 +45,7 @@
       While marked, the gateway shows the note on its page and is left out of the Winlink-compatible feed, so Pat users don't dial it
       (for a Winlink listing, once your callsign is verified).
       It clears itself at the end time (default 72 hours, at most 30 days).
+      Gateway software can do this too: see <a href="/beacon/declared-state">openRMS Beacon</a> (preview).
       {#if current}Now: <b>{DECLARED_LABEL[current.state]}</b> {declaredUntil(current)}.{/if}
     </Card.Description>
   </Card.Header>
